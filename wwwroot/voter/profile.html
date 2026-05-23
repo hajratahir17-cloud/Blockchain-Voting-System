@@ -1,0 +1,97 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Identity Profile | Secure Voting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-[#f8fafc] p-12 lg:p-20">
+
+    <div class="max-w-3xl mx-auto">
+        <!-- BACK BUTTON -->
+        <button onclick="window.location.href='voter_dashboard.html'" class="text-[#064e3b] font-black text-[10px] uppercase tracking-[0.2em] flex items-center gap-2 mb-10 hover:opacity-70 transition">
+            ← Back to Dashboard
+        </button>
+
+        <div class="bg-white rounded-[4rem] shadow-2xl border border-slate-100 overflow-hidden">
+            <!-- PROFILE HEADER (GREEN SECTION) -->
+            <div class="bg-[#064e3b] p-16 text-center relative overflow-hidden">
+                <div id="pInit" class="w-32 h-32 bg-[#fbbf24] text-[#064e3b] rounded-[2.5rem] flex items-center justify-center text-5xl font-[900] mx-auto shadow-2xl shadow-emerald-950 relative z-10">
+                    ?
+                </div>
+                <h1 id="pName" class="text-4xl font-[900] text-white mt-8 tracking-tighter uppercase italic relative z-10">Loading Profile...</h1>
+                <div class="bg-emerald-500/20 text-emerald-300 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest inline-block mt-4 border border-emerald-500/30 relative z-10">
+                    Verified Digital Identity
+                </div>
+                
+                <!-- Decorative Circles -->
+                <div class="absolute -top-10 -right-10 w-40 h-40 bg-emerald-500 rounded-full blur-[80px] opacity-20"></div>
+                <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-[#fbbf24] rounded-full blur-[80px] opacity-10"></div>
+            </div>
+
+            <!-- PROFILE DETAILS (WHITE SECTION) -->
+            <div class="p-16 space-y-12">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div>
+                        <p class="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-2">Registered Email</p>
+                        <p id="pEmail" class="text-lg font-bold text-[#064e3b]">...</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-2">Identity CNIC</p>
+                        <p id="pCnic" class="text-lg font-bold text-[#064e3b] tracking-widest">...</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-2">System Role</p>
+                        <p id="pRole" class="text-lg font-bold text-slate-700 uppercase tracking-tight">Voter</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-2">Security Status</p>
+                        <p class="text-emerald-500 font-black text-xs uppercase flex items-center gap-2">
+                            <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span> 
+                            Blockchain Encrypted
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-10 border-t border-slate-50 flex flex-col gap-4">
+                    <button onclick="alert('In a SaaS environment, CNIC modifications require Admin authorization.')" class="w-full py-5 rounded-2xl bg-slate-50 text-slate-400 font-black uppercase text-[10px] tracking-widest hover:bg-slate-100 transition">
+                        Request Identity Correction
+                    </button>
+                    <button onclick="logout()" class="w-full py-5 rounded-2xl bg-rose-50 text-rose-600 font-black uppercase text-[10px] tracking-widest hover:bg-rose-100 transition">
+                        Terminate Session
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI CHAT ASSISTANT -->
+    <script src="/js/chat-widget.js"></script>
+
+    <script>
+        function loadProfile() {
+            const user = JSON.parse(localStorage.getItem("user"));
+            if (!user) {
+                window.location.href = "/auth/login.html";
+                return;
+            }
+
+            document.getElementById("pName").innerText = user.name;
+            document.getElementById("pEmail").innerText = user.email;
+            document.getElementById("pRole").innerText = user.role;
+            // Ensure CNIC is displayed if it exists in your user object
+            document.getElementById("pCnic").innerText = user.cnic || "Not Provided";
+            document.getElementById("pInit").innerText = user.name.charAt(0).toUpperCase();
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = "/auth/login.html";
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>

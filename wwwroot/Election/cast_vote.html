@@ -1,0 +1,99 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>Cast Vote | Secure Voting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-[#f8fafc] min-h-screen flex flex-col">
+
+    <main id="votingMain" class="p-12 flex-1">
+        <div class="max-w-5xl mx-auto">
+            <header class="flex justify-between items-center mb-16">
+                <div>
+                    <h1 id="electionTitle" class="text-5xl font-black text-[#064e3b] uppercase tracking-tighter italic leading-none">Election Ballot</h1>
+                    <p class="text-slate-400 font-bold uppercase text-[10px] tracking-[0.3em] mt-4">Authorized Registry Session Active</p>
+                </div>
+                <button onclick="history.back()" class="bg-white border border-slate-200 px-8 py-4 rounded-2xl font-black text-slate-400 text-[10px] uppercase tracking-widest hover:text-[#064e3b] transition">Cancel</button>
+            </header>
+            <div id="candidateGrid" class="grid grid-cols-2 gap-12">
+                <div class="col-span-2 text-center py-32 text-slate-200 font-black uppercase animate-pulse">Syncing Ballot...</div>
+            </div>
+        </div>
+    </main>
+
+    <div id="successOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-[#f8fafc]/90 backdrop-blur-xl">
+        <div class="bg-[#064e3b] p-16 rounded-[4.5rem] text-white shadow-2xl text-center max-w-2xl border-4 border-white/10">
+            <h2 class="text-4xl font-black mb-6 italic tracking-tight">✓ Vote Secured</h2>
+            <p class="text-emerald-100 mb-10 text-sm">Your unique ballot has been anchored to the public blockchain ledger.</p>
+            <div id="txHashDisplay" class="bg-[#043d2e] p-6 rounded-3xl font-mono text-[10px] break-all mb-10 text-emerald-400 border border-white/5"></div>
+            <div class="flex flex-col items-center gap-6">
+                <a id="etherscanLink" href="#" target="_blank" class="bg-[#fbbf24] text-[#064e3b] px-14 py-5 rounded-2xl font-black uppercase text-xs tracking-widest shadow-2xl hover:scale-105 transition">Verify Transaction</a>
+                <button onclick="location.href='/voter/voter_dashboard.html'" class="text-emerald-100 text-[10px] font-black uppercase underline underline-offset-8">Return to Portal</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const eId = urlParams.get("id");
+        const user = JSON.parse(localStorage.getItem("user"));
+
+        if (!user) window.location.href = "/auth/login.html";
+
+        async function load() {
+            try {
+                const res = await fetch(`/api/elections/${eId}`);
+                const e = await res.json();
+                document.getElementById("electionTitle").innerText = e.title;
+                const grid = document.getElementById("candidateGrid");
+                grid.innerHTML = "";
+                
+                // The C# backend sends candidates with a lowercase 'c' and the ID with a lowercase 'id'
+                e.candidates.forEach(c => {
+                    // THE GUARANTEED FIX IS HERE: The onclick now correctly passes c.id
+                    grid.innerHTML += `
+                    <div class="bg-white p-12 rounded-[4.5rem] shadow-xl border border-slate-50 group hover:border-[#fbbf24] transition-all">
+                        <h3 class="text-3xl font-black text-slate-800 mb-10 tracking-tighter uppercase">${c.name}</h3>
+                        <button id="btn-${c.id}" onclick="vote('${c.id}', '${c.name}')" class="w-full py-6 rounded-3xl bg-slate-100 text-[#064e3b] font-black uppercase tracking-widest group-hover:bg-[#fbbf24] transition">Cast Vote</button>
+                    </div>`;
+                });
+            } catch (err) { console.error("Error loading ballot:", err); }
+        }
+
+        async function vote(cId, name) {
+            if (!confirm(`Cast your secure ballot for ${name}?`)) return;
+            const btn = document.getElementById(`btn-${cId}`);
+            btn.disabled = true;
+            btn.innerText = "Anchoring...";
+
+            try {
+                const res = await fetch("/api/votes/add-vote", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ electionId: eId, candidateId: cId, voterEmail: user.email.toLowerCase().trim() })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    document.getElementById("votingMain").classList.add("hidden");
+                    document.getElementById("successOverlay").classList.remove("hidden");
+                    document.getElementById("txHashDisplay").innerText = data.txHash;
+                    document.getElementById("etherscanLink").href = `https://sepolia.etherscan.io/tx/${data.txHash}`;
+                } else {
+                    alert("❌ " + data.message);
+                    location.href = "/voter/voter_dashboard.html";
+                }
+            } catch (err) {
+                alert("Blockchain connection timed out.");
+                btn.disabled = false;
+                btn.innerText = "Cast Vote";
+            }
+        }
+        load();
+    </script>
+    <script src="/js/chat-widget.js"></script>
+</body>
+</html>

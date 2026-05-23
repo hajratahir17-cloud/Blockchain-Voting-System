@@ -1,0 +1,101 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>Initialize | Setup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>.nav-active { background: white; color: #064e3b; border-radius: 20px 0 0 20px; margin-left: 1.5rem; }</style>
+</head>
+<body class="bg-[#f8fafc] font-['Inter',sans-serif] flex h-screen overflow-hidden relative">
+
+    <!-- MOBILE HEADER -->
+    <div class="lg:hidden fixed top-0 left-0 w-full bg-[#064e3b] z-50 p-4 flex justify-between items-center shadow-lg">
+        <div class="text-white font-black italic">SV Admin</div>
+        <button onclick="toggleSidebar()" class="text-white text-2xl">☰</button>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="hidden lg:flex w-72 bg-[#064e3b] text-white flex-col justify-between py-10 shadow-2xl fixed lg:relative z-40 h-full">
+        <div>
+            <button onclick="toggleSidebar()" class="lg:hidden absolute top-4 right-4 text-white text-2xl font-bold">✕</button>
+            <div class="px-10 mb-12 flex items-center gap-3">
+                <div class="bg-white p-2 rounded-xl text-[#064e3b] font-black italic">SV</div>
+                <span class="font-black text-xs tracking-widest uppercase">Admin Portal</span>
+            </div>
+            <nav class="space-y-4">
+                <a href="/Election/Admin_dashboard.html" class="flex items-center gap-4 px-8 py-5 text-emerald-100/50 hover:text-white font-bold text-sm">Dashboard</a>
+                <a href="/Election/createElection.html" class="flex items-center gap-4 px-8 py-5 nav-active font-bold text-sm">Create Election</a>
+            </nav>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto p-6 pt-24 lg:p-12">
+        <h1 class="text-3xl md:text-5xl font-black text-[#064e3b] uppercase tracking-tighter mb-10 md:mb-16 leading-tight">Initialize New<br>Election Cycle</h1>
+        
+        <div class="max-w-4xl bg-white p-8 md:p-16 rounded-[2rem] md:rounded-[4.5rem] shadow-2xl border border-slate-100 space-y-10">
+            <!-- Responsive Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-12">
+                <div class="md:col-span-2">
+                    <label class="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-3 block">Election Title</label>
+                    <input id="title" type="text" placeholder="e.g. National General Polls 2025" class="w-full px-8 py-6 bg-slate-50 border border-slate-200 rounded-3xl outline-none font-black text-[#064e3b] focus:ring-4 focus:ring-emerald-50">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-3 block">Framework</label>
+                    <select id="type" class="w-full px-8 py-6 bg-slate-50 border border-slate-200 rounded-3xl outline-none font-black text-[#064e3b]">
+                        <option value="departmental">Departmental</option>
+                        <option value="presidential">Presidential</option>
+                        <option value="general">Global / General</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-3 block">Designated Officer</label>
+                    <input id="officer" type="text" class="w-full px-8 py-6 bg-slate-50 border border-slate-200 rounded-3xl outline-none font-black text-[#064e3b]">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-3 block">Start Timestamp</label>
+                    <input id="startDate" type="datetime-local" class="w-full px-8 py-6 bg-slate-50 border border-slate-200 rounded-3xl outline-none font-black text-[#064e3b]">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-3 block">End Timestamp</label>
+                    <input id="endDate" type="datetime-local" class="w-full px-8 py-6 bg-slate-50 border border-slate-200 rounded-3xl outline-none font-black text-[#064e3b]">
+                </div>
+            </div>
+            <button onclick="create()" class="w-full bg-[#fbbf24] text-[#064e3b] py-8 rounded-[2rem] font-black uppercase tracking-widest shadow-2xl shadow-yellow-100 hover:bg-yellow-400 transition transform hover:-translate-y-1">Authorize & Create Cycle →</button>
+        </div>
+    </main>
+    <script src="/js/chat-widget.js"></script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById("sidebar");
+            sidebar.classList.toggle("hidden");
+            sidebar.classList.toggle("flex");
+        }
+
+        async function create() {
+            const payload = {
+                title: document.getElementById("title").value,
+                type: document.getElementById("type").value,
+                officer: document.getElementById("officer").value,
+                startDate: document.getElementById("startDate").value,
+                endDate: document.getElementById("endDate").value
+            };
+            const res = await fetch("/api/elections/create", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            if (data.success && data.election) {
+                const id = data.election.id;
+                if (id) {
+                    window.location.href = `addCandidates.html?id=${id}&type=${payload.type}`;
+                } else {
+                    alert("Error: Could not get Election ID from server response.");
+                }
+            } else {
+                alert("Failed to create election.");
+            }
+        }
+    </script>
+</body>
+</html>

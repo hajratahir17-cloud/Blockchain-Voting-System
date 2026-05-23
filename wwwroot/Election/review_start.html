@@ -1,0 +1,70 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>Review | Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="bg-[#f8fafc] p-6 lg:p-20">
+    <div class="max-w-4xl mx-auto">
+        <header class="mb-12 text-center">
+            <!-- Responsive Text -->
+            <h1 class="text-4xl md:text-6xl font-[900] text-[#064e3b] uppercase tracking-tighter italic leading-tight">Final Protocol Review</h1>
+            <p class="text-slate-400 font-bold uppercase text-[11px] tracking-[0.4em] mt-4">Step 04: Authorizing Launch</p>
+        </header>
+
+        <div class="bg-[#064e3b] p-8 md:p-16 rounded-[3rem] md:rounded-[4.5rem] text-white shadow-[0_35px_80px_-15px_rgba(6,78,59,0.4)] space-y-12 mb-12 relative overflow-hidden">
+            <div class="relative z-10">
+                <p class="text-[10px] font-black uppercase tracking-[0.4em] opacity-40 mb-3 text-emerald-300">Identity Manifest Label</p>
+                <h2 id="title" class="text-3xl md:text-5xl font-black tracking-tighter italic break-words">Analyzing...</h2>
+            </div>
+            
+            <!-- FIX: grid-cols-1 on mobile, grid-cols-3 on desktop -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 border-t border-white/10 pt-12 relative z-10">
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-widest opacity-40 mb-3">Contenders</p>
+                    <h3 id="cCount" class="text-4xl font-black">0</h3>
+                </div>
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-widest opacity-40 mb-3 text-[#fbbf24]">Registry Verified</p>
+                    <h3 id="vCount" class="text-4xl font-black text-[#fbbf24]">0</h3>
+                </div>
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-widest opacity-40 mb-3">Engine</p>
+                    <h3 class="text-4xl font-black tracking-tight">On-Chain</h3>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="launch()" class="w-full bg-[#fbbf24] text-[#064e3b] py-8 rounded-[2rem] font-black uppercase tracking-widest shadow-2xl shadow-yellow-100 hover:bg-yellow-400 transition-all hover:scale-[1.02] active:scale-95">Engage & Launch Election Cycle →</button>
+    </div>
+
+    <script>
+        const eId = new URLSearchParams(window.location.search).get("id");
+
+        async function load() {
+            try {
+                const eRes = await fetch(`/api/elections/${eId}`);
+                const e = await eRes.json();
+                document.getElementById("title").innerText = e.title;
+                document.getElementById("cCount").innerText = e.candidates ? e.candidates.length : 0;
+
+                const vRes = await fetch(`/api/voters/count/${eId}`);
+                const vData = await vRes.json();
+                document.getElementById("vCount").innerText = vData.count || 0;
+
+            } catch (err) { console.error(err); }
+        }
+
+        async function launch() {
+            const res = await fetch(`/api/elections/${eId}/start`, { method: "POST" });
+            if((await res.json()).success) { 
+                alert("The system is now LIVE."); 
+                window.location.href = "/Election/Admin_dashboard.html"; 
+            }
+        }
+        load();
+    </script>
+</body>
+</html>

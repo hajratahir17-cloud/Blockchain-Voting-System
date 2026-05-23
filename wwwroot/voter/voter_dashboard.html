@@ -1,0 +1,188 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Portal | Secure Voting</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .nav-active { background: white; color: #064e3b; border-radius: 20px 0 0 20px; margin-left: 1.5rem; }
+    </style>
+</head>
+<body class="bg-[#f8fafc] font-['Inter'] flex h-screen overflow-hidden relative">
+    
+    <!-- MOBILE HEADER -->
+    <div class="lg:hidden fixed top-0 left-0 w-full bg-[#064e3b] z-50 p-4 flex justify-between items-center shadow-lg">
+        <div class="text-white font-black italic">SV Voter</div>
+        <button onclick="toggleSidebar()" class="text-white text-2xl">☰</button>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="hidden lg:flex w-72 bg-[#064e3b] text-white flex-col justify-between py-10 shadow-2xl fixed lg:relative z-40 h-full">
+        <div>
+            <button onclick="toggleSidebar()" class="lg:hidden absolute top-4 right-4 text-white text-2xl font-bold">✕</button>
+            <div class="px-10 mb-12 flex items-center gap-3">
+                <div class="bg-white p-2 rounded-xl text-[#064e3b] font-black italic shadow-lg">SV</div>
+                <span class="font-black text-xs tracking-widest uppercase">Voter Portal</span>
+            </div>
+            <nav class="space-y-4 font-bold text-sm">
+                <a href="voter_dashboard.html" class="flex items-center gap-4 px-8 py-5 nav-active">Dashboard</a>
+                <a href="#" id="sidebarVote" class="flex items-center gap-4 px-8 py-5 text-emerald-100/50 hover:text-white transition">Cast Vote</a>
+                <a href="#" id="sidebarResults" class="flex items-center gap-4 px-8 py-5 text-emerald-100/50 hover:text-white transition">Live Results</a>
+                <a href="profile.html" class="flex items-center gap-4 px-8 py-5 text-emerald-100/50 hover:text-white transition border-t border-white/5 pt-8">Profile Explorer</a>
+            </nav>
+        </div>
+        <div class="px-8">
+            <a href="profile.html" class="flex items-center gap-4 p-4 bg-white/5 rounded-3xl hover:bg-white/10 transition group">
+                <div id="uInit" class="w-12 h-12 bg-[#fbbf24] text-[#064e3b] rounded-full flex items-center justify-center font-[900] shadow-xl group-hover:scale-110 transition-transform">?</div>
+                <div class="truncate">
+                    <p id="uName" class="text-xs font-black truncate w-32 uppercase tracking-tighter">...</p>
+                    <p class="text-[10px] text-emerald-400 uppercase font-black tracking-widest">Manage Identity</p>
+                </div>
+            </a>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto p-6 pt-24 lg:p-20">
+        <header class="flex flex-col md:flex-row justify-between items-start mb-10 md:mb-16 gap-4">
+            <div>
+                <h1 class="text-3xl md:text-5xl font-[900] text-slate-800 tracking-tighter uppercase italic">Welcome, <span id="welcome">User</span></h1>
+                <p class="text-slate-400 mt-2 font-bold uppercase text-[10px] tracking-[0.4em]">SaaS Blockchain Interface v1.0</p>
+            </div>
+            <div id="vStatus" class="bg-amber-50 text-amber-700 px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border border-amber-100 flex items-center gap-3">
+                <span class="w-2 h-2 bg-amber-400 rounded-full animate-pulse"></span>
+                Pending Ballot
+            </div>
+        </header>
+
+        <section id="activeCard" class="bg-[#064e3b] rounded-[2rem] md:rounded-[4rem] p-8 md:p-20 text-white shadow-[0_35px_80px_-15px_rgba(6,78,59,0.3)] relative overflow-hidden mb-16 border-b-8 border-[#fbbf24]">
+            <div class="relative z-10 max-w-lg">
+                <span class="bg-white/10 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border border-white/20">Live System Protocol</span>
+                <h2 id="eTitle" class="text-4xl md:text-6xl font-[900] mt-6 md:mt-8 tracking-tighter italic leading-none">Scanning Cycles...</h2>
+                <p class="text-emerald-100/70 mt-6 md:mt-8 leading-relaxed font-medium text-sm md:text-lg">
+                    Identity encryption is active. Proceed to the digital ballot to anchor your selection to the blockchain.
+                </p>
+                <div class="flex flex-wrap gap-4 mt-8 md:mt-12">
+                    <button id="vBtn" class="w-full md:w-auto bg-[#fbbf24] text-[#064e3b] px-14 py-6 rounded-3xl font-[900] uppercase text-xs tracking-widest shadow-2xl hover:bg-yellow-400 transition transform hover:-translate-y-1 active:scale-95">Enter Ballot →</button>
+                    <button id="resBtn" class="w-full md:w-auto bg-white/10 text-white px-10 py-6 rounded-3xl font-black uppercase text-[10px] tracking-widest hover:bg-white/20 transition border border-white/10">Real-time Tally</button>
+                </div>
+            </div>
+            <div class="absolute -bottom-24 -right-24 w-64 md:w-96 h-64 md:h-96 bg-emerald-400 rounded-full blur-[120px] opacity-20"></div>
+        </section>
+
+        <!-- UPDATED VOTING HISTORY TABLE -->
+        <div class="mt-16">
+            <h3 class="font-black text-[#064e3b] text-2xl uppercase tracking-tighter mb-8 flex items-center gap-3">
+                <span class="w-8 h-1 bg-[#fbbf24]"></span> My Voting History
+            </h3>
+            <div class="bg-white rounded-[2rem] md:rounded-[3rem] shadow-xl border border-slate-100 overflow-hidden">
+                <!-- Added overflow-x-auto for horizontal scroll on mobile -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left min-w-[700px]">
+                        <thead class="bg-slate-50 border-b border-slate-100">
+                            <tr class="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                <th class="px-10 py-6">Election Title</th>
+                                <th class="px-10 py-6">Voter Name</th>
+                                <th class="px-10 py-6">Candidate Chosen</th>
+                                <th class="px-10 py-6">Timestamp</th>
+                                <th class="px-10 py-6 text-right">Confirmation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyBody" class="text-sm font-bold text-slate-600">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noHistory" class="hidden py-12 text-center text-slate-300 font-black uppercase text-xs tracking-widest">No votes cast yet</div>
+            </div>
+        </div>
+
+    </main>
+
+    <script src="/js/chat-widget.js"></script>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById("sidebar");
+            sidebar.classList.toggle("hidden");
+            sidebar.classList.toggle("flex");
+        }
+
+        const user = JSON.parse(localStorage.getItem("user"));
+        
+        if (user) {
+            document.getElementById("uName").innerText = user.name;
+            document.getElementById("welcome").innerText = user.name.split(' ')[0];
+            document.getElementById("uInit").innerText = user.name.charAt(0).toUpperCase();
+        } else {
+            window.location.href = "/auth/login.html";
+        }
+
+        async function loadDashboard() {
+            try {
+                // 1. Get Eligible Elections
+                const res = await fetch(`/api/dashboard/voter?voterEmail=${encodeURIComponent(user.email)}`);
+                const eligibleElections = await res.json();
+                
+                let currentElectionTitle = "No Active Polls";
+
+                if (eligibleElections && eligibleElections.length > 0) {
+                    const election = eligibleElections[0]; 
+                    const id = election.id;
+                    currentElectionTitle = election.title;
+                    document.getElementById("eTitle").innerText = election.title;
+                    
+                    const castVotePath = `/Election/cast_vote.html?id=${id}`;
+                    const resultsPath = `/voter/live_results.html?id=${id}`;
+
+                    document.getElementById("sidebarVote").href = castVotePath;
+                    document.getElementById("vBtn").onclick = () => location.href = castVotePath;
+                    document.getElementById("resBtn").onclick = () => location.href = resultsPath;
+                    document.getElementById("sidebarResults").href = resultsPath;
+                } else {
+                    document.getElementById("activeCard").classList.add("opacity-50");
+                    document.getElementById("eTitle").innerText = "No Active Polls For You";
+                    document.getElementById("vBtn").style.display = "none";
+                }
+
+                // 2. Load History
+                const voterRes = await fetch(`/api/voters/details?email=${encodeURIComponent(user.email)}`);
+                const voterData = await voterRes.json();
+                
+                const historyBody = document.getElementById("historyBody");
+                historyBody.innerHTML = "";
+                
+                if (voterData && voterData.hasVoted) {
+                    document.getElementById("vStatus").innerHTML = `<span class="w-2 h-2 bg-emerald-500 rounded-full"></span> Ballot Recorded`;
+                    document.getElementById("vStatus").classList.remove("text-amber-700", "bg-amber-50", "border-amber-100");
+                    document.getElementById("vStatus").classList.add("text-emerald-700", "bg-emerald-50", "border-emerald-100");
+
+                    const candidateName = voterData.votedCandidateName ? voterData.votedCandidateName : "Not Saved (Old Vote)";
+                    const dateDisplay = voterData.voteTimestamp ? new Date(voterData.voteTimestamp).toLocaleString() : "Date Not Recorded";
+
+                    historyBody.innerHTML += `
+                        <tr class="border-b border-slate-50 last:border-0 hover:bg-slate-50/50 transition">
+                            <td class="px-10 py-6 text-[#064e3b] italic tracking-tight text-lg">${currentElectionTitle}</td>
+                            <td class="px-10 py-6 text-slate-800 font-bold uppercase tracking-wider text-xs">${voterData.name}</td>
+                            <td class="px-10 py-6 text-[#fbbf24] font-black uppercase tracking-widest text-xs">${candidateName}</td>
+                            <td class="px-10 py-6 text-xs text-slate-400 font-normal">${dateDisplay}</td>
+                            <td class="px-10 py-6 text-right">
+                                <span class="bg-emerald-100 text-emerald-600 px-4 py-2 rounded-xl text-[9px] uppercase tracking-widest font-black shadow-sm">Verified</span>
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    document.getElementById("noHistory").classList.remove("hidden");
+                }
+
+            } catch (err) {
+                console.error("Dashboard Sync Error:", err);
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

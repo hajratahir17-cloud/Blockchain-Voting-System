@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Registry Signup</title><script src="https://cdn.tailwindcss.com"></script>
+<style>body{background-color:#1a4731;background-image:radial-gradient(#2d5a41 1px, transparent 1px);background-size:30px 30px;font-family:'Inter',sans-serif;}</style></head>
+<body class="min-h-screen flex items-center justify-center p-6">
+    <div class="w-full max-w-[500px] bg-white rounded-[3rem] overflow-hidden shadow-2xl">
+        <div class="bg-[#064e3b] p-12 text-center border-b-8 border-[#fbbf24] flex flex-col items-center">
+            <svg class="w-16 h-16 text-[#fbbf24] mb-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
+            <p class="text-emerald-100/60 text-[10px] font-black uppercase tracking-[0.4em]">Multi-Protocol Voting Registry</p>
+        </div>
+        <div class="p-12">
+            <form id="signup-form" class="space-y-4">
+                <input id="name" type="text" placeholder="Full Name" required class="w-full px-6 py-5 bg-slate-50 border rounded-2xl outline-none font-bold text-[#064e3b]">
+                <input id="email" type="email" placeholder="Email Address" required class="w-full px-6 py-5 bg-slate-50 border rounded-2xl outline-none font-bold text-[#064e3b]">
+                <input id="cnic" type="text" placeholder="CNIC (xxxxx-xxxxxxx-x)" required class="w-full px-6 py-5 bg-slate-50 border rounded-2xl outline-none font-bold text-[#064e3b]">
+                <div class="relative">
+                    <input id="pass" type="password" placeholder="Password" required class="w-full px-6 py-5 bg-slate-50 border rounded-2xl outline-none font-bold text-[#064e3b]">
+                    <button type="button" onclick="togglePassword('pass')" class="absolute right-6 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#064e3b]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </button>
+                </div>
+                
+                <select id="role" onchange="toggleSecret()" class="w-full px-6 py-5 bg-slate-50 border rounded-2xl font-black text-[#064e3b] appearance-none">
+                    <option value="voter">Voter</option>
+                    <option value="officer">Officer (Admin)</option>
+                    <option value="auditor">Auditor</option>
+                </select>
+
+                <div id="secretDiv" class="hidden transition-all duration-500">
+                    <input id="secret" type="password" placeholder="Admin Secret Code" class="w-full px-6 py-5 bg-amber-50 border-2 border-amber-200 rounded-2xl outline-none font-bold text-amber-800 placeholder-amber-800/50">
+                    <p class="text-[9px] text-amber-600 mt-2 font-bold text-center uppercase tracking-widest">Restricted Access Authorization Required</p>
+                </div>
+
+                <button type="submit" class="w-full bg-[#064e3b] text-white py-6 rounded-2xl font-black uppercase tracking-widest shadow-xl mt-4">Register Identity</button>
+            </form>
+            <form id="verify-form" class="hidden space-y-8 text-center">
+                <div class="bg-amber-50 p-4 rounded-xl text-amber-700 text-[10px] font-black uppercase">Verify Security Hash in VS Code Terminal</div>
+                <input id="otp" type="text" placeholder="HASH" class="w-full text-center text-4xl font-black py-6 bg-slate-50 border-2 border-[#fbbf24] rounded-3xl outline-none text-[#064e3b]">
+                <button type="submit" class="w-full bg-[#fbbf24] text-[#064e3b] py-6 rounded-2xl font-black uppercase tracking-widest shadow-xl">Confirm Registry</button>
+            </form>
+            <p class="mt-10 text-center text-[10px] font-black text-slate-300 uppercase">Already member? <a href="login.html" class="text-[#064e3b] hover:underline">Log In</a></p>
+        </div>
+    </div>
+    <script>
+        function togglePassword(id) {
+            const el = document.getElementById(id);
+            el.type = el.type === "password" ? "text" : "password";
+        }
+        const f1 = document.getElementById("signup-form"); const f2 = document.getElementById("verify-form");
+        function toggleSecret() {
+            const role = document.getElementById("role").value;
+            const div = document.getElementById("secretDiv");
+            if(role === 'officer' || role === 'auditor') div.classList.remove("hidden");
+            else div.classList.add("hidden");
+        }
+        f1.onsubmit = async (e) => {
+            e.preventDefault();
+            const payload = { 
+                name: f1.name.value, 
+                email: f1.email.value, 
+                cnic: f1.cnic.value, 
+                password: f1.pass.value, 
+                role: f1.role.value,
+                secretCode: document.getElementById("secret").value 
+            };
+            const res = await fetch("/api/auth/signup", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+            const data = await res.json();
+            if(data.success) { f1.classList.add("hidden"); f2.classList.remove("hidden"); } else { alert("Registration Failed: " + data.message); }
+        };
+        f2.onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await fetch("/api/auth/verify-hash", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ email: f1.email.value, otp: f2.otp.value })});
+            if((await res.json()).success) { alert("Done!"); location.href="login.html"; }
+        };
+    </script>
+
+    <!-- INTELLIGENT CHATBOT SCRIPT ADDED HERE -->
+    <script src="/js/chat-widget.js?v=2"></script>
+</body>
+</html>
